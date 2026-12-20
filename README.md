@@ -38,3 +38,7 @@ node game.smoke.cjs
 ```
 
 The smoke harness uses a minimal DOM and clock simulation. It covers each path at three viewport dimensions, resuming during a transition and blocked storage. It does not render CSS. For visual QA, check desktop and portrait touch layouts, Nari’s feet during movement, the three portraits, both animation settings and reload after the second bell.
+
+## Single-file playtest
+
+Run `node pack.cjs` followed by `node game.smoke.cjs --offline`. Open `dist/Filler-Arc-Survivor.html` in a browser. This portable build includes all six assets, styles and game logic. No server or network is needed to play. Keep the same file location and browser for the best chance of retaining local progress.

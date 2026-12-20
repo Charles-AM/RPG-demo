@@ -1,5 +1,14 @@
 const vm=require('node:vm'), fs=require('node:fs'), assert=require('node:assert/strict');
-const html=fs.readFileSync('index.html','utf8');
+const offline=process.argv.includes('--offline');
+const html=fs.readFileSync(offline?'dist/Filler-Arc-Survivor.html':'index.html','utf8');
+const source=['story.js','game.js'].map(name=>fs.readFileSync(name,'utf8'));
+const scripts=offline ? [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]) : source;
+assert.deepEqual(scripts,source);
+if(offline){
+  const assets=fs.readdirSync('art').filter(f=>/\.(svg|webp)$/.test(f));
+  for(const asset of assets) assert(html.includes(fs.readFileSync('art/'+asset).toString('base64')),asset);
+  assert(html.indexOf('<script>')>html.indexOf('</dialog>'));
+}
 const listeners={}, ids=Array.from(html.matchAll(/ id="(.*?)"/g),m=>m[1]);
 assert.equal(new Set(ids).size,ids.length);
 for(const m of fs.readFileSync('style.css','utf8').matchAll(/url\((art\/.*?)\)/g)) assert(fs.existsSync(m[1]));
@@ -15,7 +24,7 @@ function boot(width,height,reduce=false){
     localStorage:{getItem(){if(broken) throw Error();return raw}, setItem(k,v){if(broken) throw Error();raw=v}},
     performance:{now:()=>clock},setTimeout(fn,delay){pending={fn,at:clock+delay}},clearTimeout(){pending=null}};
   vm.createContext(c);
-  for(const name of ['story.js','game.js']) vm.runInContext(fs.readFileSync(name,'utf8'),c);
+  for(const script of scripts) vm.runInContext(script,c);
   ui.run=(n=120)=>{while(n--){clock+=20;frame(clock);if(pending && clock>=pending.at)pending.fn()}};
   ui.click=k=>{assert(!ui[k].hidden,k);ui[k].onclick()};
   return ui;
